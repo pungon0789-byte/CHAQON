@@ -1,3 +1,4 @@
-python-telegram-bot[job-queue]>=22.8
-anthropic
-httpx
+python-telegram-bot>=21.8,<23
+anthropic>=0.40
+httpx>=0.27
+cryptography>=42
