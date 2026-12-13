@@ -1,0 +1,30 @@
+from telegram.ext import (Application, CommandHandler, CallbackQueryHandler, MessageHandler,
+                          PreCheckoutQueryHandler, filters)
+from core import BOT_TOKEN
+import flow, manage, pay
+
+
+async def callbacks(update, ctx):
+    d = update.callback_query.data
+    if d == "list" or d.startswith("b:"):
+        await manage.dispatch(update, ctx)
+    else:
+        await flow.flow_cb(update, ctx)
+
+
+def main():
+    app = Application.builder().token(BOT_TOKEN).build()
+    app.add_handler(CommandHandler(["start", "menu"], flow.start))
+    app.add_handler(CommandHandler(["allow", "deny", "hammasi", "obunachilar"], flow.admin_cmd))
+    app.add_handler(CommandHandler("obuna", pay.sub_cmd))
+    app.add_handler(CommandHandler("paysupport", pay.paysupport))
+    app.add_handler(PreCheckoutQueryHandler(pay.pre_checkout))
+    app.add_handler(MessageHandler(filters.SUCCESSFUL_PAYMENT, pay.paid))
+    app.add_handler(CallbackQueryHandler(callbacks))
+    app.add_handler(MessageHandler((filters.TEXT & ~filters.COMMAND) | filters.Document.ALL, flow.on_message))
+    app.job_queue.run_repeating(pay.expire_check, interval=3600, first=120)
+    app.run_polling()
+
+
+if __name__ == "__main__":
+    main()
